@@ -1,0 +1,5 @@
+# Keep release files byte-identical to SHA256SUMS.txt on Windows and Unix.
+/agent-bridge/** -text
+/README.md -text
+/verification.json -text
+/SHA256SUMS.txt -text

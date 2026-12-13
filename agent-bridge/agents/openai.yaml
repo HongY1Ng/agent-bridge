@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agent Bridge 本机协作通信"
+  short_description: "按编号连接本机 agent，支持持续协作、需求汇总、断点恢复和发起者统一交付"
+  default_prompt: "使用 $agent-bridge 创建一个编号通信组，让本机不同 harness 的 agent 在组内交流并协作完成任务。"

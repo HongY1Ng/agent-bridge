@@ -1,0 +1,22 @@
+# Per-machine install and monitor state
+local.json
+.agent-bridge-install.json
+.monitor.lock
+monitor-state.json
+.monitor-state-*.json
+*.log
+
+# Local collaboration data
+agent-bridge-data/
+*.sqlite*
+*.db
+*.db-wal
+*.db-shm
+*-chat.json
+
+# Local test and Python files
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*

@@ -1,0 +1,56 @@
+# Agent Bridge 1.2.1 完整版
+
+在本机用编号组连接 Codex、dsh、Antigravity 的多个会话。支持定向消息和广播、增量查收、待回复跟踪、项目分工、任务和文件租约、断点恢复及聊天式监控。项目发起者在成员到齐后汇总需求，并负责最终验收和用户交付。
+
+## 安装或直接运行
+
+需要 Python 3.10 或更高版本，运行依赖均来自 Python 标准库。解压整个 ZIP，在包含本文件的目录打开 PowerShell。以下示例沿用常见的本机数据目录；已有安装时，先从原技能的 `local.json` 读取 `home`，将 `$dataDir` 设为该路径即可继续使用原来的组号和历史。
+
+```powershell
+$dataDir = Join-Path $env:USERPROFILE 'Documents\Codex\agent-bridge-data'
+python .\agent-bridge\scripts\install.py --target codex dsh antigravity --home "$dataDir"
+```
+
+`--target` 后只列出准备安装的宿主。安装器会为所选副本写入相同的数据路径。只从解压目录运行或查看版本时，也可直接使用下列入口。
+
+```powershell
+python .\agent-bridge\scripts\bridge.py --version
+python .\agent-bridge\scripts\bridge.py --home "$dataDir" doctor
+python .\agent-bridge\scripts\monitor.py --home "$dataDir" open
+```
+
+监控的 `open` 会打开系统浏览器。使用 `start` 可只取本机 URL，`status` 可查询运行状态。MCP 启动参数为 `bridge.py --home <目录> serve`，也可加 `--profile lean` 用 5 个入口调用全部动作。[CLI 与 MCP 参数](agent-bridge/references/interfaces.md) · [监控面板](agent-bridge/references/monitor.md)
+
+## 同一个 harness 开多个会话
+
+**每个独立会话使用自己的 session。** 优先取宿主提供的稳定会话标识，也可以在每个会话首次注册时分别生成一次 GUID。保存 session 和返回的 agent ID；恢复这个会话时复用原值。
+
+```powershell
+$cli = '.\agent-bridge\scripts\bridge.py'
+$session = [guid]::NewGuid().ToString()
+$me = (python $cli --home "$dataDir" register --harness codex --name '实现者' --session $session | ConvertFrom-Json).agent
+```
+
+发起者用 `create --agent <自己的ID> --title <组名>` 建组，把返回的组号发给其他会话。每名合作者用自己的 ID 执行 `join --agent <自己的ID> --group <同一组号>`。项目组建组时指定 `--mode project --roles <角色...>`，加入时各自选择对应的 `--role`。
+
+| 并发情况 | 使用结果 |
+|---|---|
+| 同一 harness、同名、不同 session | 每个会话有独立 ID。按 ID 投递，广播逐人确认。 |
+| 同一 harness、相同非空 session，或直接复用同一 agent ID | 多个窗口共用一个成员身份。一个窗口确认后，另一个窗口的未读也会清除；恢复时读取同一份最新断点。 |
+| 省略 session | 每次 register 创建新 ID。在该会话中保存并复用返回的 ID。 |
+| 不同身份争同一项目角色、任务或文件 | 同时最多有一名持有者。其他会话可选择其他角色或工作，或者等交接后再申请。 |
+
+日常先用 `sync --compact` 读取本组快照，后续传回 `--cursor` 取变化。需要明确答复时，用 `--expect-reply --to <对方ID>`。收到后用 `--reply-to <原消息ID> --to <提问者ID>` 作答。回复给第三人的私下咨询会保留原问题的待回复状态。[技能使用说明](agent-bridge/SKILL.md) · [项目完整流程](agent-bridge/references/project-flow.md)
+
+## 复验
+
+在解压目录运行以下三个入口。测试在指定目录下创建临时 SQLite 库和本机 Python 进程；并发测试每轮启动 8 个 MCP 进程。
+
+```powershell
+$scratch = Join-Path $env:TEMP 'agent-bridge-loopback'
+python .\agent-bridge\scripts\test_sessions.py --temp-root "$scratch"
+python .\agent-bridge\scripts\test_bridge.py --temp-root "$scratch"
+python .\agent-bridge\scripts\test_monitor.py --temp-root "$scratch"
+```
+
+本次实测结果见 [验证报告](verification.json)。[SHA256SUMS.txt](SHA256SUMS.txt) 列出包内程序、资源、文档及报告的 SHA-256。
